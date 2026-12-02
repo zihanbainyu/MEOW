@@ -17,7 +17,7 @@ function main()
         % setup
         %%%%%%%%%%%%%%%%%%%%%%%
         rng('shuffle');
-        Screen('Preference', 'SkipSyncTests', 1);1
+        Screen('Preference', 'SkipSyncTests', 1);
         
         p.subj_id = input('Enter subject ID (e.g., 101): ');
         p.eyetracking = input('Eyetracking? (1=yes, 0=no): ');
