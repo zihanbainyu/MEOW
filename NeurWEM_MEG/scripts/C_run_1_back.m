@@ -119,7 +119,8 @@ for i = 1:height(results_table)
     if ~exist(img_path, 'file'), error('cannot find image file: %s', img_path); end
     img_data = imread(img_path);
     img_texture = Screen('MakeTexture', p.window, img_data);
-    Screen('DrawTexture', p.window, img_texture, [], [], 0);
+    stim_rect = CenterRect(round([0 0 size(img_data, 2) size(img_data, 1)] * p.stim_scale), p.windowRect);
+    Screen('DrawTexture', p.window, img_texture, [], stim_rect, 0);
     draw_photodiode(p, true);
     % Clear any events that occurred during fixation before presenting stimulus
     resp_queue('flush', p);
