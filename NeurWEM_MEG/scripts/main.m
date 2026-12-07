@@ -29,6 +29,7 @@ function main()
         base_dir = '..';
         addpath(genpath(fullfile(base_dir, 'functions')));
         p.stim_dir = fullfile(base_dir, 'stimulus/stim_pool/');
+        p.stim_scale = 0.5625;            % images drawn at 56.25% of native size (0.75 * 0.75)
         p.setup_dir = fullfile(base_dir, 'subj_setup');
         p.results_dir  = fullfile(base_dir, 'data', sprintf('sub%03d', p.subj_id));
         if ~exist(p.results_dir, 'dir'), mkdir(p.results_dir); end
@@ -105,8 +106,8 @@ function main()
             WaitSecs(0.5);
         end
         p.pd.on = 1;
-        p.pd.size = 40 *3;              % px; match the photodiode housing
-        p.pd.rect = [0, 0, p.pd.size, p.pd.size];   % bottom-left corner
+        p.pd.size = 108;               % px (120 * 0.9); match the photodiode housing
+        p.pd.rect = [0, 0, p.pd.size, p.pd.size];   % top-left corner
 
         %%%%%%%%%%%%%%%%%%%%%%%
         % eyelink
@@ -116,8 +117,8 @@ function main()
             dummymode = 0; % set to 1 for debugging without a tracker
             % Point at this Host PC's IP (default is 100.1.1.2). Must be set
             % before EyelinkInit.
-            Eyelink('SetAddress', '100.1.1.2');
-            % Eyelink('SetAddress', '192.168.1.5');
+            % Eyelink('SetAddress', '100.1.1.2');
+            Eyelink('SetAddress', '192.168.1.5');
             el=EyelinkInitDefaults(p.window);
             % PLACEHOLDER FIX: force the imaging-pipeline callback that draws the
             % camera image + calibration targets INTO the PTB window. Without this

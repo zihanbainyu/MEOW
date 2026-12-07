@@ -22,6 +22,7 @@ function run_practice()
 
         base_dir = '..';
         p.stim_dir = fullfile(base_dir, 'stimulus/stim_pool/');
+        p.stim_scale = 0.5625;            % images drawn at 56.25% of native size (0.75 * 0.75)
         p.keys.quit = 'escape';
         p.timing.image_dur = 1.5;          % matches the MEG runs
 

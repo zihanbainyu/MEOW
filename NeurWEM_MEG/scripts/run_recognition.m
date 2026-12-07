@@ -23,6 +23,7 @@ function run_recognition()
         base_dir = '..';
         addpath(genpath(fullfile(base_dir, 'functions')));
         p.stim_dir    = fullfile(base_dir, 'stimulus/stim_pool/');
+        p.stim_scale = 0.5625;            % images drawn at 56.25% of native size (0.75 * 0.75)
         p.results_dir = fullfile(base_dir, 'data', sprintf('sub%03d', p.subj_id));
         if ~exist(p.results_dir, 'dir'), mkdir(p.results_dir); end
         p.backup_dir  = fullfile(base_dir, 'data_backup', ...

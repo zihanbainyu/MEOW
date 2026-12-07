@@ -44,7 +44,8 @@ function C_run_1_back_practice(p)
 
         % Stimulus (dontclear = 1 keeps the image in the buffer so the
         % response highlight is drawn on top of it, without a redraw)
-        Screen('DrawTexture', p.window, img_tex, [], [], 0);
+        stim_rect = CenterRect(round([0 0 size(img_data, 2) size(img_data, 1)] * p.stim_scale), p.windowRect);
+        Screen('DrawTexture', p.window, img_tex, [], stim_rect, 0);
         stim_onset = Screen('Flip', p.window, fix_onset + sequence_1_back_practice.fix_duration(i) - 0.5*p.ifi, 1);
         
         % Collect response
@@ -85,8 +86,7 @@ function C_run_1_back_practice(p)
         % Highlight the image already on screen (no redraw): frame it green
         % if correct, red if incorrect. Incorrect also shows the response and
         % the correct answer below the image.
-        [ih, iw, ~] = size(img_data);
-        frame_rect = CenterRectOnPointd([0 0 iw ih], p.centerX, p.centerY) + [-10 -10 10 10];
+        frame_rect = stim_rect + [-10 -10 10 10];
 
         if is_correct
             Screen('FrameRect', p.window, [0 1 0], frame_rect, 8);   % green
