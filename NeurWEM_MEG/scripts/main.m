@@ -1,3 +1,4 @@
+
 %==========================================================================
 %                  MST N-Back Task
 %==========================================================================
@@ -115,10 +116,13 @@ function main()
         el = []; % in case no eyetracking
         if p.eyetracking == 1
             dummymode = 0; % set to 1 for debugging without a tracker
-            % Point at this Host PC's IP (default is 100.1.1.2). Must be set
-            % before EyelinkInit.
-            % Eyelink('SetAddress', '100.1.1.2');
-            Eyelink('SetAddress', '192.168.1.5');
+            % Drop any link left open by a crashed/aborted run in this MATLAB
+            % session; otherwise EyelinkInit cannot reconnect.
+            Eyelink('Shutdown');
+            % Point at the Host PC's IP (this Mac is 100.1.1.2 on the USB LAN
+            % adapter). Must be set before EyelinkInit.
+            Eyelink('SetAddress', '100.1.1.1');
+            
             el=EyelinkInitDefaults(p.window);
             % PLACEHOLDER FIX: force the imaging-pipeline callback that draws the
             % camera image + calibration targets INTO the PTB window. Without this
@@ -371,8 +375,8 @@ function main()
         if Eyelink('IsConnected') == 1
             Eyelink('StopRecording');
             Eyelink('CloseFile');
-            Eyelink('Shutdown');
         end
+        Eyelink('Shutdown');   % always, so a failed init doesn't block the next run
     end
     IOPort('CloseAll');
     Priority(0);
