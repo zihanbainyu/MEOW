@@ -4,7 +4,7 @@ function behav_lme()
 % One-sample (vs chance) kept as one-sample t (one value per subject). One-tailed where directional.
 here=fileparts(mfilename('fullpath')); root=fullfile(here,'..','..');
 addpath(fullfile(root,'..','scripts'));
-subs=101:109; di=nan(numel(subs),3); ds=nan(numel(subs),3);   % cols: 1-back, compared, novel
+subs=101:112; di=nan(numel(subs),3); ds=nan(numel(subs),3);   % cols: 1-back, compared, novel
 for i=1:numel(subs)
   Dc=nm_load_long(subs(i)); if isempty(Dc), continue; end; m=nm_metrics(Dc);
   di(i,:)=[m.di_one m.di(1) m.di(2)]; ds(i,:)=[m.dSame_one m.dSame(1) m.dSame(2)];
