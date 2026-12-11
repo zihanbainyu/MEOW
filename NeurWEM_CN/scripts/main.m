@@ -83,16 +83,8 @@ function main()
         el = []; % in case no eyetracking
         if p.eyetracking == 1
             dummymode = 0; % set to 1 for debugging without a tracker
-            % Point at this Host PC's IP (default is 100.1.1.2). Must be set
-            % before EyelinkInit.
             Eyelink('SetAddress', '192.168.1.5');
             el=EyelinkInitDefaults(p.window);
-            % PLACEHOLDER FIX: force the imaging-pipeline callback that draws the
-            % camera image + calibration targets INTO the PTB window. Without this
-            % the Host's "Calibrate" hands off to a Display PC that draws nothing
-            % (screen drops to desktop) and the Host pauses. Must precede
-            % EyelinkUpdateDefaults(el) below so it is applied. Revisit if the
-            % scanner projector still shows no targets (check resolution/focus).
             el.callback = 'PsychEyelinkDispatchCallback';
             if ~EyelinkInit(dummymode)
                 fprintf('Eyelink Ignit aborted.\n');
@@ -109,12 +101,6 @@ function main()
             Eyelink('command','screen_pixel_coords = %ld %ld %ld %ld', 0, 0, width-1, height-1);
             Eyelink('message', 'DISPLAY_COORDS %ld %ld %ld %ld', 0, 0, width-1, height-1);
             Eyelink('command', 'calibration_type = HV9');
-            % Shrink the calibration/validation grid so every target lands inside
-            % the region the subject can actually see through the bore (the bore
-            % clips the corners/edges, so the default ~0.88 x 0.83 grid pushes the
-            % outer points off-screen). Proportions of the full display: central
-            % ~50% wide x ~60% tall. Widen if calibration looks too central;
-            % shrink further if any edge point is still not visible.
             Eyelink('command', 'calibration_area_proportion 0.50 0.60');
             Eyelink('command', 'validation_area_proportion 0.50 0.60');
             Eyelink('command', 'file_event_filter = LEFT,RIGHT,FIXATION,SACCADE,BLINK,MESSAGE,BUTTON,INPUT');
@@ -136,11 +122,6 @@ function main()
             el.backgroundcolour = p.colors.bgcolor;
             el.foregroundcolour = p.colors.black;
             el.calibrationtargetcolour = p.colors.black;
-            % Disable calibration beeps. On this Mac PortAudio cannot open the
-            % default audio device (device -1) with the requested params; the
-            % thrown error aborts PsychEyelinkDispatchCallback and leaves the
-            % PTB window invalid, cascading into "Invalid Window" errors on
-            % every later FillRect/TextSize. The beeps aren't needed in-scanner.
             el.targetbeep   = 0;
             el.feedbackbeep = 0;
             EyelinkUpdateDefaults(el);
@@ -228,7 +209,7 @@ function main()
             %%%%%%%%%%%%%%%%%%%%%%%
             % rest (experimenter-advanced; replaces the old fixed timer)
             %%%%%%%%%%%%%%%%%%%%%%%
-            message = sprintf('Take a break.\n\nThe experimenter will continue when you are ready.');
+            message = sprintf('Take a break.\n\nPlease wait for the experimenter to proceed');
             fprintf('Rest: waiting for experimenter to advance (press f)...\n');
             rest_break(p, message);
 
@@ -277,7 +258,7 @@ function main()
                 robust_save(block_filepath, 'results_2_back', results_2_back, p.backup_dir);
                 fprintf('2-back block %d data saved.\n', b);
 
-                message = sprintf('You have completed this block.\n\nTake a break.\n\nThe experimenter will continue when you are ready.');
+                message = sprintf('You have completed this block.\n\nTake a break.\n\nPlease wait for the experimenter to proceed.');
                 fprintf('Rest: waiting for experimenter to advance (press f)...\n');
                 rest_break(p, message);
 

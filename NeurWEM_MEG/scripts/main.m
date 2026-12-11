@@ -12,10 +12,6 @@ function main()
     Priority(0);
     ListenChar(0);
     ShowCursor;
-    % Clean-up runs whenever main() exits: normal end, error, OR the MATLAB
-    % Stop button / Ctrl+C (which skips the catch block below). Without it a
-    % Stop leaves the fullscreen window, ListenChar(2) and realtime priority
-    % active, so MATLAB looks frozen and can only be force-quit.
     cleanup_obj = onCleanup(@cleanup_session);
 
     try
@@ -24,18 +20,13 @@ function main()
         %%%%%%%%%%%%%%%%%%%%%%%
         rng('shuffle');
         Screen('Preference', 'SkipSyncTests', 1);
-        % Apple Silicon: PTB auto-enables its Vulkan display backend for fullscreen
-        % windows, which times out in vkWaitForPresentKHR on every flip with this
-        % projector + second monitor setup. Opt out and use the OpenGL path; the
-        % photodiode gives the true stimulus onsets for the MEG.
         Screen('Preference', 'ConserveVRAM', 8192);
-        
         p.subj_id = input('Enter subject ID (e.g., 101): ');
         p.eyetracking = input('Eyetracking? (1=yes, 0=no): ');
         base_dir = '..';
         addpath(genpath(fullfile(base_dir, 'functions')));
         p.stim_dir = fullfile(base_dir, 'stimulus/stim_pool/');
-        p.stim_scale = 0.5625;            % images drawn at 56.25% of native size (0.75 * 0.75)
+        p.stim_scale = 0.5625; 
         p.setup_dir = fullfile(base_dir, 'subj_setup');
         p.results_dir  = fullfile(base_dir, 'data', sprintf('sub%03d', p.subj_id));
         if ~exist(p.results_dir, 'dir'), mkdir(p.results_dir); end
@@ -93,10 +84,6 @@ function main()
         %%%%%%%%%%%%%%%%%%%%%%%
         % MEG triggers & photodiode
         %%%%%%%%%%%%%%%%%%%%%%%
-        % StimTracker over USB serial: 'mh' + 2 bytes sets output lines 0-15
-        % (line 0 = ch160). p.trig.write(code) sets the lines to `code`;
-        % meg_trigger resets them to 0 after p.trig.pulse. With p.trig.on = 0,
-        % nothing is sent to the MEG, but codes are still mirrored to the EyeLink.
         p.trig.on = 1;
         p.trig.pulse = 0.020;
         p.trig.port = '/dev/cu.usbserial-A900a2R9';
@@ -121,25 +108,11 @@ function main()
         el = []; % in case no eyetracking
         if p.eyetracking == 1
             dummymode = 0; % set to 1 for debugging without a tracker
-            % Drop any link left open by a crashed/aborted run in this MATLAB
-            % session; otherwise EyelinkInit cannot reconnect.
             Eyelink('Shutdown');
-            % Point at the Host PC's IP (this Mac is 100.1.1.2 on the USB LAN
-            % adapter). Must be set before EyelinkInit.
             Eyelink('SetAddress', '100.1.1.1');
             
             el=EyelinkInitDefaults(p.window);
-            % PLACEHOLDER FIX: force the imaging-pipeline callback that draws the
-            % camera image + calibration targets INTO the PTB window. Without this
-            % the Host's "Calibrate" hands off to a Display PC that draws nothing
-            % (screen drops to desktop) and the Host pauses. Must precede
-            % EyelinkUpdateDefaults(el) below so it is applied. Revisit if the
-            % scanner projector still shows no targets (check resolution/focus).
             el.callback = 'PsychEyelinkDispatchCallback';
-            % Call Initialize directly instead of EyelinkInit: on a failed
-            % connection EyelinkInit opens a "Run in dummy mode?" questdlg,
-            % which sits hidden behind the fullscreen PTB window and freezes
-            % MATLAB. Erroring out lets the catch block close the window.
             if dummymode
                 status = Eyelink('InitializeDummy', el.callback);
             else
@@ -247,7 +220,7 @@ function main()
             %%%%%%%%%%%%%%%%%%%%%%%
             % rest
             %%%%%%%%%%%%%%%%%%%%%%%
-            message = sprintf('Take a break.\n\nThe experimenter will continue when you are ready.');
+            message = sprintf('Take a break.\n\nPlease wait for the experimenter to proceed.');
             fprintf('Rest: waiting for experimenter to advance (press f)...\n');
             rest_break(p, message);
 
@@ -296,7 +269,7 @@ function main()
                 robust_save(block_filepath, 'results_2_back', results_2_back, p.backup_dir);
                 fprintf('2-back block %d data saved.\n', b);
 
-                message = sprintf('You have completed this block.\n\nTake a break.\n\nThe experimenter will continue when you are ready.');
+                message = sprintf('You have completed this block.\n\nTake a break.\n\nPlease wait for the experimenter to proceed.');
                 fprintf('Rest: waiting for experimenter to advance (press f)...\n');
                 rest_break(p, message);
 
@@ -388,9 +361,6 @@ end
 % Functions
 %%%%%%%%%%%%%%%%%%%%%%%
 function cleanup_session()
-    % Each step in its own try so one failure (e.g. Eyelink never opened)
-    % does not stop the rest. Keyboard + window first: those are what make
-    % MATLAB unusable if left behind.
     try ListenChar(0); catch, end
     try Priority(0); catch, end
     try
