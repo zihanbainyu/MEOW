@@ -131,9 +131,17 @@ function main()
             % EyelinkUpdateDefaults(el) below so it is applied. Revisit if the
             % scanner projector still shows no targets (check resolution/focus).
             el.callback = 'PsychEyelinkDispatchCallback';
-            if ~EyelinkInit(dummymode)
-                fprintf('Eyelink Ignit aborted.\n');
-                error('EYELINK_INIT_FAILED'); %
+            % Call Initialize directly instead of EyelinkInit: on a failed
+            % connection EyelinkInit opens a "Run in dummy mode?" questdlg,
+            % which sits hidden behind the fullscreen PTB window and freezes
+            % MATLAB. Erroring out lets the catch block close the window.
+            if dummymode
+                status = Eyelink('InitializeDummy', el.callback);
+            else
+                status = Eyelink('Initialize', el.callback);
+            end
+            if status ~= 0
+                error('EYELINK_INIT_FAILED: no connection to the Host PC at 100.1.1.1 (status %d).', status);
             end
             [v vs]=Eyelink('GetTrackerVersion');
             WaitSecs(0.05);
@@ -143,7 +151,7 @@ function main()
             Eyelink('command', 'pupil_model = ELLIPSE');
             Eyelink('command', 'pupil_size_diameter = YES');
             [width, height] = Screen('WindowSize', screen_number);
-            Eyelink('command','screen_pixel_1fcoords = %ld %ld %ld %ld', 0, 0, width-1, height-1);
+            Eyelink('command','screen_pixel_coords = %ld %ld %ld %ld', 0, 0, width-1, height-1);
             Eyelink('message', 'DISPLAY_COORDS %ld %ld %ld %ld', 0, 0, width-1, height-1);
             Eyelink('command', 'calibration_type = HV9');
             Eyelink('command', 'calibration_area_proportion 0.50 0.60');
@@ -366,6 +374,7 @@ function main()
     
     catch ME
         fprintf(2, '\n! AN ERROR OCCURRED: %s !\n', ME.message);
+        fprintf(2, '%s\n', getReport(ME, 'extended', 'hyperlinks', 'off'));
     end
     
     %%%%%%%%%%%%%%%%%%%%%%%
