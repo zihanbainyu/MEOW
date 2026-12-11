@@ -12,7 +12,12 @@ function main()
     Priority(0);
     ListenChar(0);
     ShowCursor;
-    
+    % Clean-up runs whenever main() exits: normal end, error, OR the MATLAB
+    % Stop button / Ctrl+C (which skips the catch block below). Without it a
+    % Stop leaves the fullscreen window, ListenChar(2) and realtime priority
+    % active, so MATLAB looks frozen and can only be force-quit.
+    cleanup_obj = onCleanup(@cleanup_session);
+
     try
         %%%%%%%%%%%%%%%%%%%%%%%
         % setup
@@ -376,28 +381,41 @@ function main()
         fprintf(2, '\n! AN ERROR OCCURRED: %s !\n', ME.message);
         fprintf(2, '%s\n', getReport(ME, 'extended', 'hyperlinks', 'off'));
     end
-    
-    %%%%%%%%%%%%%%%%%%%%%%%
-    % clean up
-    %%%%%%%%%%%%%%%%%%%%%%%
-    if exist('p', 'var') && isfield(p, 'eyetracking') && p.eyetracking == 1
-        if Eyelink('IsConnected') == 1
-            Eyelink('StopRecording');
-            Eyelink('CloseFile');
-        end
-        Eyelink('Shutdown');   % always, so a failed init doesn't block the next run
-    end
-    IOPort('CloseAll');
-    Priority(0);
-    ListenChar(0);
-    sca;
-    ShowCursor;
-    fprintf('\nThe End.\n');
+    % clean up: done by cleanup_session (onCleanup above) when main() returns
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%
 % Functions
 %%%%%%%%%%%%%%%%%%%%%%%
+function cleanup_session()
+    % Each step in its own try so one failure (e.g. Eyelink never opened)
+    % does not stop the rest. Keyboard + window first: those are what make
+    % MATLAB unusable if left behind.
+    try ListenChar(0); catch, end
+    try Priority(0); catch, end
+    try
+        for d = unique([GetKeyboardIndices, GetKeypadIndices])
+            try KbQueueRelease(d); catch, end
+        end
+    catch
+    end
+    try sca; catch, end
+    try ShowCursor; catch, end
+    [~, loaded_mex] = inmem;
+    if any(strcmpi(loaded_mex, 'Eyelink'))   % only if this session used the tracker
+        try
+            if Eyelink('IsConnected') ~= 0
+                Eyelink('StopRecording');
+                Eyelink('CloseFile');
+            end
+            Eyelink('Shutdown');   % always, so a failed init doesn't block the next run
+        catch
+        end
+    end
+    try IOPort('CloseAll'); catch, end
+    fprintf('\nThe End.\n');
+end
+
 function ask_for_recalibration(p, el)
     recal_text = 'Welcome back! Recalibrate eye tracker?\n\nPlease wait for the experimenter';
     DrawFormattedText(p.window, recal_text, 'center', 'center', p.colors.black);

@@ -7,6 +7,9 @@
 function run_practice()
     addpath(genpath(fullfile('/Users/Shared/Psychtoolbox')));
     clear; clc; sca; Priority(0); ListenChar(0); ShowCursor;
+    % Clean-up runs on normal end, error, OR the Stop button / Ctrl+C (which
+    % skips the catch block); otherwise a Stop leaves MATLAB looking frozen.
+    cleanup_obj = onCleanup(@() cleanup_session('Practice done.'));
 
     try
         %%%%%%%%%%%%%%%%%%%%%%%
@@ -83,12 +86,21 @@ function run_practice()
         disp(getReport(ME, 'extended'));
     end
 
-    %%%%%%%%%%%%%%%%%%%%%%%
-    % clean up
-    %%%%%%%%%%%%%%%%%%%%%%%
-    Priority(0);
-    ListenChar(0);
-    sca;
-    ShowCursor;
-    fprintf('\nPractice done.\n');
+    % clean up: done by cleanup_session (onCleanup above) when this returns
 end
+
+function cleanup_session(msg)
+    % Runs on normal end, error, or the MATLAB Stop button / Ctrl+C.
+    try ListenChar(0); catch, end
+    try Priority(0); catch, end
+    try
+        for d = unique([GetKeyboardIndices, GetKeypadIndices])
+            try KbQueueRelease(d); catch, end
+        end
+    catch
+    end
+    try sca; catch, end
+    try ShowCursor; catch, end
+    fprintf('\n%s\n', msg);
+end
+

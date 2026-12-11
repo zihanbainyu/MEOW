@@ -6,6 +6,9 @@
 function run_recognition()
     addpath(genpath(fullfile('/Users/Shared/Psychtoolbox')));
     clear; clc; sca; Priority(0); ListenChar(0); ShowCursor;
+    % Clean-up runs on normal end, error, OR the Stop button / Ctrl+C (which
+    % skips the catch block); otherwise a Stop leaves MATLAB looking frozen.
+    cleanup_obj = onCleanup(@() cleanup_session('The End.'));
 
     try
         %%%%%%%%%%%%%%%%%%%%%%%
@@ -103,19 +106,27 @@ function run_recognition()
         disp(getReport(ME, 'extended'));
     end
 
-    %%%%%%%%%%%%%%%%%%%%%%%
-    % clean up
-    %%%%%%%%%%%%%%%%%%%%%%%
-    Priority(0);
-    ListenChar(0);
-    sca;
-    ShowCursor;
-    fprintf('\nThe End.\n');
+    % clean up: done by cleanup_session (onCleanup above) when this returns
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%
 % Functions
 %%%%%%%%%%%%%%%%%%%%%%%
+function cleanup_session(msg)
+    % Runs on normal end, error, or the MATLAB Stop button / Ctrl+C.
+    try ListenChar(0); catch, end
+    try Priority(0); catch, end
+    try
+        for d = unique([GetKeyboardIndices, GetKeypadIndices])
+            try KbQueueRelease(d); catch, end
+        end
+    catch
+    end
+    try sca; catch, end
+    try ShowCursor; catch, end
+    fprintf('\n%s\n', msg);
+end
+
 function robust_save(primary_path, varname, data, backup_dir)
 % Save `data` under variable name `varname` to primary_path AND a mirror copy in
 % backup_dir. A failure on either target warns but never aborts; a total failure
